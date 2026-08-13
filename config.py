@@ -1,9 +1,8 @@
 import os
 
-# Alpaca API credentials (set these in your environment variables)
-ALPACA_API_KEY = os.getenv("ALPACA_API_KEY", "your_api_key_here")
-ALPACA_SECRET_KEY = os.getenv("ALPACA_SECRET_KEY", "your_secret_key_here")
-ALPACA_BASE_URL = os.getenv("ALPACA_BASE_URL", "https://paper-api.alpaca.markets")
+# Simulator configurations
+PORTFOLIO_FILE = 'portfolio.json'
+HISTORY_FILE = 'portfolio_history.csv'
 
 # Trading Parameters
 INITIAL_CAPITAL = 100000.0

@@ -1,13 +1,13 @@
 import data_fetcher
 from strategy import ValueInvestingStrategy
 from portfolio import Portfolio
-from execution import AlpacaExecutor
+from execution import LocalSimulatorExecutor
 
 def main():
-    print("Starting Long-Term Fundamental Analysis Trading Bot...")
+    print("Starting Long-Term Fundamental Analysis Trading Bot Simulator...")
     
     # 1. Initialize Executor to get current portfolio state
-    executor = AlpacaExecutor(is_paper=True)
+    executor = LocalSimulatorExecutor()
     current_holdings, cash = executor.get_portfolio_state()
     print(f"\nCurrent Cash: ${cash:.2f}")
     print(f"Current Holdings: {current_holdings}")
@@ -42,7 +42,7 @@ def main():
     
     # 6. Execute Trades
     print("\nExecuting trades...")
-    executor.execute_orders(target_allocations, current_holdings)
+    executor.execute_orders(target_allocations, current_holdings, all_prices)
     
     print("\nProcess Complete.")
 
