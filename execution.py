@@ -68,15 +68,21 @@ class LocalSimulatorExecutor:
             # Execute trade
             if qty_diff > 0: # BUY
                 cost = qty * price
-                if cash >= cost:
-                    cash -= cost
+                fee = cost * config.COMMISSION_RATE
+                total_cost = cost + fee
+                if cash >= total_cost:
+                    cash -= total_cost
                     new_holdings[symbol] = new_holdings.get(symbol, 0) + qty
+                    print(f"  Paid fee: ${fee:.2f}")
                 else:
-                    print(f"Insufficient cash to buy {qty} of {symbol}. Needed: {cost}, Available: {cash}")
+                    print(f"Insufficient cash to buy {qty} of {symbol}. Needed: {total_cost}, Available: {cash}")
             else: # SELL
                 revenue = qty * price
-                cash += revenue
+                fee = revenue * config.COMMISSION_RATE
+                net_revenue = revenue - fee
+                cash += net_revenue
                 new_holdings[symbol] = new_holdings.get(symbol, 0) - qty
+                print(f"  Paid fee: ${fee:.2f}")
                 if new_holdings[symbol] <= 0:
                     del new_holdings[symbol]
 

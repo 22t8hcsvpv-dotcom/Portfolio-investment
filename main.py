@@ -12,9 +12,14 @@ def main():
     print(f"\nCurrent Cash: ${cash:.2f}")
     print(f"Current Holdings: {current_holdings}")
     
-    # Define a universe of stocks to track (e.g., Dow 30 or S&P 100 subset)
-    # For demonstration, we use a small list
-    universe = ["AAPL", "MSFT", "GOOGL", "JNJ", "PG", "V", "JPM", "UNH", "HD", "INTC"]
+    # Define a broader universe of stocks to track across different sectors for diversification
+    universe = [
+        "AAPL", "MSFT", "GOOGL", "AMZN", "META",  # Tech / Communications
+        "JNJ", "UNH", "PFE", "ABBV", "MRK",        # Healthcare
+        "JPM", "BAC", "WFC", "V", "MA",            # Financials
+        "PG", "KO", "PEP", "WMT", "COST",          # Consumer Staples
+        "XOM", "CVX", "COP", "SLB", "EOG"          # Energy
+    ]
     
     # 2. Fetch Fundamental Data
     print("\nFetching fundamental data...")

@@ -10,8 +10,14 @@ import os
 def main():
     print("Starting 1-Year Historical Backtest Simulator...")
 
-    # Configuration
-    universe = ["AAPL", "MSFT", "GOOGL", "JNJ", "PG", "V", "JPM", "UNH", "HD", "INTC"]
+    # Configuration - ensure it matches the expanded universe in main.py for consistency
+    universe = [
+        "AAPL", "MSFT", "GOOGL", "AMZN", "META",
+        "JNJ", "UNH", "PFE", "ABBV", "MRK",
+        "JPM", "BAC", "WFC", "V", "MA",
+        "PG", "KO", "PEP", "WMT", "COST",
+        "XOM", "CVX", "COP", "SLB", "EOG"
+    ]
 
     # We will clear existing portfolio state and history for a fresh backtest
     if os.path.exists(config.PORTFOLIO_FILE):
