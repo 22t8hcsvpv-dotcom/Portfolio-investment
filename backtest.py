@@ -2,7 +2,7 @@ import pandas as pd
 from datetime import datetime
 import config
 import data_fetcher
-from strategy import ValueInvestingStrategy
+from strategy import AdvancedMultiFactorStrategy
 from portfolio import Portfolio
 from execution import LocalSimulatorExecutor
 import os
@@ -26,7 +26,7 @@ def main():
         os.remove(config.HISTORY_FILE)
 
     executor = LocalSimulatorExecutor()
-    strategy = ValueInvestingStrategy()
+    strategy = AdvancedMultiFactorStrategy()
 
     # Fetch 1 year of historical data
     print("\nFetching 1 year of historical prices...")
@@ -72,16 +72,15 @@ def main():
         # so that our value screening uses the price at this historical date (e.g. for P/E calculation if we were calculating it).
         # Note: The Yahoo data gives us PE already calculated. We'll just use it as is for the screen.
 
-        # Apply screening strategy
-        filtered_stocks = strategy.filter_stocks(fundamentals)
-        print(f"Stocks passing screen: {filtered_stocks}")
+        # Apply multi-factor scoring
+        scored_stocks = strategy.score_and_filter_stocks(fundamentals)
 
         # Get current state before rebalancing
         current_holdings, cash = executor.get_portfolio_state()
 
-        # Calculate target allocations
+        # Calculate target allocations based on scores
         portfolio = Portfolio(current_holdings=current_holdings, cash=cash)
-        target_allocations = portfolio.calculate_allocations(filtered_stocks, current_prices)
+        target_allocations = portfolio.calculate_allocations(scored_stocks, current_prices)
 
         # Execute simulated trades for this date
         executor.execute_orders(target_allocations, current_holdings, current_prices, current_date=date_str)

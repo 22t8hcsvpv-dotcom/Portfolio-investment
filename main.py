@@ -1,5 +1,5 @@
 import data_fetcher
-from strategy import ValueInvestingStrategy
+from strategy import AdvancedMultiFactorStrategy
 from portfolio import Portfolio
 from execution import LocalSimulatorExecutor
 
@@ -25,13 +25,12 @@ def main():
     print("\nFetching fundamental data...")
     fundamentals = data_fetcher.get_fundamental_data(universe)
     
-    # 3. Apply Value Investing Strategy
-    print("\nApplying value investing strategy...")
-    strategy = ValueInvestingStrategy()
-    filtered_stocks = strategy.filter_stocks(fundamentals)
-    print(f"\nStocks passing the fundamental screen: {filtered_stocks}")
+    # 3. Apply Advanced Multi-Factor Strategy
+    print("\nApplying advanced multi-factor strategy...")
+    strategy = AdvancedMultiFactorStrategy()
+    scored_stocks = strategy.score_and_filter_stocks(fundamentals)
     
-    # 4. Fetch current prices for the filtered stocks to calculate allocations
+    # 4. Fetch current prices for the universe
     print("\nFetching current prices...")
     all_prices = {}
     for ticker, data in fundamentals.items():
@@ -39,10 +38,10 @@ def main():
         if price:
             all_prices[ticker] = price
             
-    # 5. Portfolio Management (calculate target allocations)
+    # 5. Portfolio Management (calculate target allocations based on scores)
     print("\nCalculating target allocations...")
     portfolio = Portfolio(current_holdings=current_holdings, cash=cash)
-    target_allocations = portfolio.calculate_allocations(filtered_stocks, all_prices)
+    target_allocations = portfolio.calculate_allocations(scored_stocks, all_prices)
     print(f"Target Allocations: {target_allocations}")
     
     # 6. Execute Trades

@@ -13,37 +13,43 @@ class Portfolio:
         self.current_holdings = current_holdings
         self.cash = cash
 
-    def calculate_allocations(self, filtered_stocks, prices):
+    def calculate_allocations(self, scored_stocks, prices):
         """
-        Calculates target equal-weighted allocations for the given stocks.
+        Calculates target allocations dynamically weighted by the composite score.
+        scored_stocks: dict of {ticker: score}
         Returns a dict of ticker -> target quantity.
         """
         target_allocations = {}
         
-        # Limit to max stocks
-        selected = filtered_stocks[:config.MAX_STOCKS_IN_PORTFOLIO]
-        
-        if not selected:
+        if not scored_stocks:
             return target_allocations
-            
+
+        # Sort by score descending and take the top MAX_STOCKS_IN_PORTFOLIO
+        sorted_stocks = sorted(scored_stocks.items(), key=lambda item: item[1], reverse=True)
+        selected_stocks_tuples = sorted_stocks[:config.MAX_STOCKS_IN_PORTFOLIO]
+        
+        if not selected_stocks_tuples:
+            return target_allocations
+
         # Calculate total portfolio value
         total_portfolio_value = self.cash
         for ticker, qty in self.current_holdings.items():
             if ticker in prices:
                 total_portfolio_value += qty * prices[ticker]
                 
-        # Equal weight allocation
-        num_stocks = len(selected)
-        weight_per_stock = 1.0 / num_stocks
+        # Score-weighted allocation
+        total_score = sum([score for ticker, score in selected_stocks_tuples])
         
-        # Ensure we don't exceed max allocation
-        weight_per_stock = min(weight_per_stock, config.MAX_ALLOCATION_PER_STOCK)
-        
-        target_value_per_stock = total_portfolio_value * weight_per_stock
-        
-        for ticker in selected:
+        for ticker, score in selected_stocks_tuples:
             if ticker in prices and prices[ticker] > 0:
-                target_qty = int(target_value_per_stock / prices[ticker])
+                # Raw weight based on score proportion
+                raw_weight = score / total_score if total_score > 0 else 0
+
+                # Cap the weight to ensure diversification
+                weight = min(raw_weight, config.MAX_ALLOCATION_PER_STOCK)
+
+                target_value = total_portfolio_value * weight
+                target_qty = int(target_value / prices[ticker])
                 target_allocations[ticker] = target_qty
                 
         return target_allocations

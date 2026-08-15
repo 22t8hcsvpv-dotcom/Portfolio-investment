@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 portfolio.json
 portfolio_history.csv
+daily_run.log
