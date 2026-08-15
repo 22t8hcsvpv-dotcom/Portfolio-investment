@@ -5,10 +5,15 @@ from datetime import datetime
 import config
 
 class LocalSimulatorExecutor:
-    def __init__(self):
-        self.portfolio_file = config.PORTFOLIO_FILE
-        self.history_file = config.HISTORY_FILE
-        print("Running in local simulator mode.")
+    def __init__(self, mode="live"):
+        if mode == "backtest":
+            self.portfolio_file = config.BACKTEST_PORTFOLIO_FILE
+            self.history_file = config.BACKTEST_HISTORY_FILE
+        else:
+            self.portfolio_file = config.LIVE_PORTFOLIO_FILE
+            self.history_file = config.LIVE_HISTORY_FILE
+
+        print(f"Running in local simulator mode ({mode}).")
             
     def get_portfolio_state(self):
         """

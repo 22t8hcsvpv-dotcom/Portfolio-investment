@@ -7,7 +7,7 @@ def main():
     print("Starting Long-Term Fundamental Analysis Trading Bot Simulator...")
     
     # 1. Initialize Executor to get current portfolio state
-    executor = LocalSimulatorExecutor()
+    executor = LocalSimulatorExecutor(mode="live")
     current_holdings, cash = executor.get_portfolio_state()
     print(f"\nCurrent Cash: ${cash:.2f}")
     print(f"Current Holdings: {current_holdings}")

@@ -36,10 +36,14 @@ class AdvancedMultiFactorStrategy:
         df.fillna(df.median(numeric_only=True), inplace=True)
 
         # Step 3: Calculate Factor Scores (Percentile Rankings 0 to 1)
+
+        # Adjust PEG: Negative PEG implies negative growth, which is bad. Assign an artificially high number so it ranks poorly.
+        df['adj_pegRatio'] = df['pegRatio'].apply(lambda x: 999.0 if x < 0 else x)
+
         # VALUE FACTORS (Lower is better, so we invert the rank)
         df['pe_score'] = 1.0 - df['trailingPE'].rank(pct=True)
         df['pb_score'] = 1.0 - df['priceToBook'].rank(pct=True)
-        df['peg_score'] = 1.0 - df['pegRatio'].rank(pct=True)
+        df['peg_score'] = 1.0 - df['adj_pegRatio'].rank(pct=True)
 
         # QUALITY FACTORS (Higher is better)
         df['roe_score'] = df['returnOnEquity'].rank(pct=True)

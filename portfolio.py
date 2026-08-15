@@ -48,7 +48,8 @@ class Portfolio:
                 # Cap the weight to ensure diversification
                 weight = min(raw_weight, config.MAX_ALLOCATION_PER_STOCK)
 
-                target_value = total_portfolio_value * weight
+                # Reserve cash for commission fees so the order doesn't fail
+                target_value = (total_portfolio_value * weight) * (1 - config.COMMISSION_RATE)
                 target_qty = int(target_value / prices[ticker])
                 target_allocations[ticker] = target_qty
                 

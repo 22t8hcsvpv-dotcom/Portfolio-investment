@@ -1,8 +1,10 @@
 import os
 
-# Simulator configurations
-PORTFOLIO_FILE = 'portfolio.json'
-HISTORY_FILE = 'portfolio_history.csv'
+# Simulator configurations - Split environments
+LIVE_PORTFOLIO_FILE = 'live_portfolio.json'
+LIVE_HISTORY_FILE = 'live_portfolio_history.csv'
+BACKTEST_PORTFOLIO_FILE = 'backtest_portfolio.json'
+BACKTEST_HISTORY_FILE = 'backtest_portfolio_history.csv'
 
 # Trading Parameters
 INITIAL_CAPITAL = 100000.0

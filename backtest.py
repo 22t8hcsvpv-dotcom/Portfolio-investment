@@ -20,12 +20,12 @@ def main():
     ]
 
     # We will clear existing portfolio state and history for a fresh backtest
-    if os.path.exists(config.PORTFOLIO_FILE):
-        os.remove(config.PORTFOLIO_FILE)
-    if os.path.exists(config.HISTORY_FILE):
-        os.remove(config.HISTORY_FILE)
+    if os.path.exists(config.BACKTEST_PORTFOLIO_FILE):
+        os.remove(config.BACKTEST_PORTFOLIO_FILE)
+    if os.path.exists(config.BACKTEST_HISTORY_FILE):
+        os.remove(config.BACKTEST_HISTORY_FILE)
 
-    executor = LocalSimulatorExecutor()
+    executor = LocalSimulatorExecutor(mode="backtest")
     strategy = AdvancedMultiFactorStrategy()
 
     # Fetch 1 year of historical data
