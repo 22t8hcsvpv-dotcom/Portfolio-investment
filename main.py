@@ -1,32 +1,36 @@
 import data_fetcher
-from strategy import ValueInvestingStrategy
+from strategy import AdvancedMultiFactorStrategy
 from portfolio import Portfolio
-from execution import AlpacaExecutor
+from execution import LocalSimulatorExecutor
 
 def main():
-    print("Starting Long-Term Fundamental Analysis Trading Bot...")
+    print("Starting Long-Term Fundamental Analysis Trading Bot Simulator...")
     
     # 1. Initialize Executor to get current portfolio state
-    executor = AlpacaExecutor(is_paper=True)
+    executor = LocalSimulatorExecutor(mode="live")
     current_holdings, cash = executor.get_portfolio_state()
     print(f"\nCurrent Cash: ${cash:.2f}")
     print(f"Current Holdings: {current_holdings}")
     
-    # Define a universe of stocks to track (e.g., Dow 30 or S&P 100 subset)
-    # For demonstration, we use a small list
-    universe = ["AAPL", "MSFT", "GOOGL", "JNJ", "PG", "V", "JPM", "UNH", "HD", "INTC"]
+    # Define a broader universe of stocks to track across different sectors for diversification
+    universe = [
+        "AAPL", "MSFT", "GOOGL", "AMZN", "META",  # Tech / Communications
+        "JNJ", "UNH", "PFE", "ABBV", "MRK",        # Healthcare
+        "JPM", "BAC", "WFC", "V", "MA",            # Financials
+        "PG", "KO", "PEP", "WMT", "COST",          # Consumer Staples
+        "XOM", "CVX", "COP", "SLB", "EOG"          # Energy
+    ]
     
     # 2. Fetch Fundamental Data
     print("\nFetching fundamental data...")
     fundamentals = data_fetcher.get_fundamental_data(universe)
     
-    # 3. Apply Value Investing Strategy
-    print("\nApplying value investing strategy...")
-    strategy = ValueInvestingStrategy()
-    filtered_stocks = strategy.filter_stocks(fundamentals)
-    print(f"\nStocks passing the fundamental screen: {filtered_stocks}")
+    # 3. Apply Advanced Multi-Factor Strategy
+    print("\nApplying advanced multi-factor strategy...")
+    strategy = AdvancedMultiFactorStrategy()
+    scored_stocks = strategy.score_and_filter_stocks(fundamentals)
     
-    # 4. Fetch current prices for the filtered stocks to calculate allocations
+    # 4. Fetch current prices for the universe
     print("\nFetching current prices...")
     all_prices = {}
     for ticker, data in fundamentals.items():
@@ -34,15 +38,15 @@ def main():
         if price:
             all_prices[ticker] = price
             
-    # 5. Portfolio Management (calculate target allocations)
+    # 5. Portfolio Management (calculate target allocations based on scores)
     print("\nCalculating target allocations...")
     portfolio = Portfolio(current_holdings=current_holdings, cash=cash)
-    target_allocations = portfolio.calculate_allocations(filtered_stocks, all_prices)
+    target_allocations = portfolio.calculate_allocations(scored_stocks, all_prices)
     print(f"Target Allocations: {target_allocations}")
     
     # 6. Execute Trades
     print("\nExecuting trades...")
-    executor.execute_orders(target_allocations, current_holdings)
+    executor.execute_orders(target_allocations, current_holdings, all_prices)
     
     print("\nProcess Complete.")
 

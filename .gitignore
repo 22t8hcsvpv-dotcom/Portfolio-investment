@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+portfolio.json
+portfolio_history.csv
+daily_run.log
+live_*.json
+live_*.csv
+backtest_*.json
+backtest_*.csv
+*.md

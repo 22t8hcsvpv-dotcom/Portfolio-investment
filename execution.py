@@ -1,51 +1,47 @@
-from alpaca.trading.client import TradingClient
-from alpaca.trading.requests import MarketOrderRequest
-from alpaca.trading.enums import OrderSide, TimeInForce
+import json
+import os
+import csv
+from datetime import datetime
 import config
 
-class AlpacaExecutor:
-    def __init__(self, is_paper=True):
-        self.api_key = config.ALPACA_API_KEY
-        self.secret_key = config.ALPACA_SECRET_KEY
-        
-        # Don't try to connect if keys are dummy/default
-        self.connected = False
-        if self.api_key != "your_api_key_here" and self.secret_key != "your_secret_key_here":
-            try:
-                self.trading_client = TradingClient(self.api_key, self.secret_key, paper=is_paper)
-                self.connected = True
-                print("Connected to Alpaca.")
-            except Exception as e:
-                print(f"Failed to connect to Alpaca: {e}")
+class LocalSimulatorExecutor:
+    def __init__(self, mode="live"):
+        if mode == "backtest":
+            self.portfolio_file = config.BACKTEST_PORTFOLIO_FILE
+            self.history_file = config.BACKTEST_HISTORY_FILE
         else:
-            print("Running in dummy/dry-run mode: Real API keys not provided.")
+            self.portfolio_file = config.LIVE_PORTFOLIO_FILE
+            self.history_file = config.LIVE_HISTORY_FILE
+
+        print(f"Running in local simulator mode ({mode}).")
             
     def get_portfolio_state(self):
         """
-        Fetches current cash and holdings from Alpaca.
+        Fetches current cash and holdings from local file.
         Returns a tuple of (current_holdings, cash).
         """
-        current_holdings = {}
-        cash = config.INITIAL_CAPITAL
-        
-        if self.connected:
+        if os.path.exists(self.portfolio_file):
             try:
-                account = self.trading_client.get_account()
-                cash = float(account.cash)
-                
-                positions = self.trading_client.get_all_positions()
-                for position in positions:
-                    current_holdings[position.symbol] = float(position.qty)
+                with open(self.portfolio_file, 'r') as f:
+                    data = json.load(f)
+                    return data.get('holdings', {}), data.get('cash', config.INITIAL_CAPITAL)
             except Exception as e:
-                print(f"Error getting portfolio state: {e}")
-                
-        return current_holdings, cash
+                print(f"Error reading portfolio state: {e}")
 
-    def execute_orders(self, target_allocations, current_holdings):
+        # Default state
+        return {}, config.INITIAL_CAPITAL
+
+    def execute_orders(self, target_allocations, current_holdings, current_prices, current_date=None):
         """
-        Determines the delta between target and current holdings, and executes trades.
+        Determines the delta between target and current holdings, and executes trades locally.
+        Updates the portfolio state and logs the history.
         """
+        if current_date is None:
+            current_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
         orders_to_execute = {}
+        cash = self.get_portfolio_state()[1]
+        new_holdings = dict(current_holdings)
         
         # Determine sells
         for symbol, qty in current_holdings.items():
@@ -64,20 +60,70 @@ class AlpacaExecutor:
             if qty_diff == 0:
                 continue
                 
-            side = OrderSide.BUY if qty_diff > 0 else OrderSide.SELL
+            side = "BUY" if qty_diff > 0 else "SELL"
             qty = abs(qty_diff)
+            price = current_prices.get(symbol)
+
+            if price is None:
+                print(f"Cannot {side} {qty} shares of {symbol} - no price available.")
+                continue
             
-            print(f"{side.name} {qty} shares of {symbol}")
+            print(f"{side} {qty} shares of {symbol} at ${price:.2f}")
+
+            # Execute trade
+            if qty_diff > 0: # BUY
+                cost = qty * price
+                fee = cost * config.COMMISSION_RATE
+                total_cost = cost + fee
+                if cash >= total_cost:
+                    cash -= total_cost
+                    new_holdings[symbol] = new_holdings.get(symbol, 0) + qty
+                    print(f"  Paid fee: ${fee:.2f}")
+                else:
+                    print(f"Insufficient cash to buy {qty} of {symbol}. Needed: {total_cost}, Available: {cash}")
+            else: # SELL
+                revenue = qty * price
+                fee = revenue * config.COMMISSION_RATE
+                net_revenue = revenue - fee
+                cash += net_revenue
+                new_holdings[symbol] = new_holdings.get(symbol, 0) - qty
+                print(f"  Paid fee: ${fee:.2f}")
+                if new_holdings[symbol] <= 0:
+                    del new_holdings[symbol]
+
+        # Save portfolio state
+        self._save_portfolio_state(new_holdings, cash)
+
+        # Calculate total value and log history
+        total_value = cash
+        for symbol, qty in new_holdings.items():
+            total_value += qty * current_prices.get(symbol, 0)
             
-            if self.connected:
-                try:
-                    order_data = MarketOrderRequest(
-                        symbol=symbol,
-                        qty=qty,
-                        side=side,
-                        time_in_force=TimeInForce.DAY
-                    )
-                    order = self.trading_client.submit_order(order_data=order_data)
-                    print(f"Order submitted: {order.id}")
-                except Exception as e:
-                    print(f"Failed to submit order for {symbol}: {e}")
+        self._log_history(current_date, cash, new_holdings, total_value)
+
+    def _save_portfolio_state(self, holdings, cash):
+        try:
+            with open(self.portfolio_file, 'w') as f:
+                json.dump({'holdings': holdings, 'cash': cash}, f, indent=4)
+            print(f"Portfolio saved to {self.portfolio_file}")
+        except Exception as e:
+            print(f"Error saving portfolio state: {e}")
+
+    def _log_history(self, date, cash, holdings, total_value):
+        file_exists = os.path.isfile(self.history_file)
+        try:
+            with open(self.history_file, 'a', newline='') as csvfile:
+                fieldnames = ['date', 'cash', 'total_value', 'holdings']
+                writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+
+                if not file_exists:
+                    writer.writeheader()
+
+                writer.writerow({
+                    'date': date,
+                    'cash': f"{cash:.2f}",
+                    'total_value': f"{total_value:.2f}",
+                    'holdings': json.dumps(holdings)
+                })
+        except Exception as e:
+            print(f"Error logging history: {e}")

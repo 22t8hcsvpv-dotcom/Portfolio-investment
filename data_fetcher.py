@@ -12,13 +12,18 @@ def get_fundamental_data(tickers):
             stock = yf.Ticker(ticker)
             info = stock.info
             
-            # Extract relevant fundamental metrics
+            # Extract relevant fundamental metrics for advanced multi-factor analysis
             fundamentals = {
                 'forwardPE': info.get('forwardPE', float('inf')),
                 'trailingPE': info.get('trailingPE', float('inf')),
-                'debtToEquity': info.get('debtToEquity', float('inf')) / 100.0 if info.get('debtToEquity') else float('inf'), # usually in percentage
-                'returnOnEquity': info.get('returnOnEquity', -float('inf')),
+                'pegRatio': info.get('pegRatio', float('inf')),
                 'priceToBook': info.get('priceToBook', float('inf')),
+                'debtToEquity': info.get('debtToEquity') / 100.0 if info.get('debtToEquity') is not None else float('inf'), # usually in percentage
+                'currentRatio': info.get('currentRatio', 0.0),
+                'returnOnEquity': info.get('returnOnEquity', -float('inf')),
+                'profitMargins': info.get('profitMargins', -float('inf')),
+                'operatingMargins': info.get('operatingMargins', -float('inf')),
+                'beta': info.get('beta', 1.0),
                 'marketCap': info.get('marketCap', 0),
                 'currentPrice': info.get('currentPrice', info.get('regularMarketPrice', 0))
             }

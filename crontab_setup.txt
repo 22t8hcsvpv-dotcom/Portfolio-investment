@@ -1,0 +1,21 @@
+# Configuración de Tareas Automáticas (Cron)
+
+Para que tu simulador se ejecute solo cada día y genere los reportes cada semana, puedes configurar un "cron job" en tu sistema (Linux/Mac).
+
+1. Abre tu terminal.
+2. Escribe el comando: `crontab -e`
+3. Añade las siguientes dos líneas al final del archivo (asegúrate de cambiar `/ruta/a/tu/proyecto` por la ruta real donde está este código):
+
+```bash
+# Ejecutar el simulador de trading todos los días de Lunes a Viernes a las 22:00
+0 22 * * 1-5 cd /ruta/a/tu/proyecto && ./run_daily.sh
+
+# Generar el reporte semanal de performance todos los Viernes a las 23:00
+0 23 * * 5 cd /ruta/a/tu/proyecto && ./run_weekly_report.sh
+```
+
+4. Guarda y cierra el archivo.
+
+A partir de ese momento:
+- El bot "invertirá" virtualmente cada día de lunes a viernes.
+- Cada viernes por la noche se actualizarán los archivos `historical_performance_report.md` y `expected_performance_report.md` con los resultados de la semana y las proyecciones futuras de tu portafolio.
