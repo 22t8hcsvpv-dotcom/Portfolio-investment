@@ -8,13 +8,23 @@ from datetime import datetime
 import config
 
 def generate_historical_report():
-    print("Generating Historical Performance Report...")
-    if not os.path.exists(config.BACKTEST_HISTORY_FILE):
-        print(f"{config.BACKTEST_HISTORY_FILE} not found. Run backtest.py first.")
+    print("Generating Live Performance Report...")
+
+    # We use LIVE_HISTORY_FILE to track the actual ongoing day-to-day performance.
+    # If the user wants to analyze a backtest, they can temporarily swap this variable.
+    target_file = config.LIVE_HISTORY_FILE
+
+    if not os.path.exists(target_file):
+        print(f"{target_file} not found. Ensure the simulator has run at least once.")
         return
 
-    df = pd.read_csv(config.BACKTEST_HISTORY_FILE, parse_dates=['date'])
+    df = pd.read_csv(target_file, parse_dates=['date'])
     df.set_index('date', inplace=True)
+
+    # Check for sufficient data
+    if len(df) < 2:
+        print("Not enough data to generate a historical report. Waiting for more simulation days.")
+        return
 
     # Calculate returns
     df['returns'] = df['total_value'].pct_change()
@@ -25,7 +35,9 @@ def generate_historical_report():
 
     # Determine frequency dynamically for correct annualization
     # Average days between data points
-    avg_days_diff = df.index.to_series().diff().mean().days
+    mean_diff = df.index.to_series().diff().mean()
+    avg_days_diff = mean_diff.days if pd.notna(mean_diff) else 1
+
     if avg_days_diff > 15: # Monthly data
         ann_factor = 12
     else: # Daily data
@@ -45,7 +57,7 @@ def generate_historical_report():
     drawdown = (df['total_value'] - cumulative_max) / cumulative_max
     max_drawdown = drawdown.min()
 
-    report = f"""# Historical Performance Report (1-Year Backtest)
+    report = f"""# Live Performance Report (Ongoing Simulation)
 **Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
 
 ## 1. Top-Line Metrics
